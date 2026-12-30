@@ -1,0 +1,26 @@
+name: Build PRX
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Pasang alat
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm cmake ninja-build
+      - name: Pasang OpenOrbis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern '*.tar.gz' --dir dl
+          mkdir oo
+          for f in dl/*.tar.gz; do tar -xzf "$f" -C oo; done
+          ROOT=$(dirname "$(find "$PWD/oo" -name link.x | head -1)")
+          echo "OO_PS4_TOOLCHAIN=$ROOT" >> "$GITHUB_ENV"
+      - name: Build
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prx
+          path: build/*.prx
